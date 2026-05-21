@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JoinRead</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; overflow-x: hidden; }
+        .view-section { display: none; min-height: 100vh; animation: fadeIn 0.5s; }
+        .view-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .home-view, .bookshelf-view, .book-detail-view, .category-detail-view, .language-view { background-color: #fcfcd6; }
+        .recommendation-section { padding: 30px 40px; }
+        .recommendation-title { font-size: 28px; color: #556b2f; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+        .recommendation-title::before { content: '🌿'; font-size: 32px; }
+        
+        .book-grid { display: flex; justify-content: space-around; gap: 20px; flex-wrap: wrap; }
+        .book-card { width: 15%; min-width: 120px; height: 220px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.15); transition: transform 0.3s; overflow: hidden; position: relative; background: white; cursor: pointer; }
+        .book-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .book-card:hover { transform: translateY(-10px); box-shadow: 0 8px 20px rgba(0,0,0,0.25); }
+
+        .nav-section { background: linear-gradient(135deg, #81d4fa, #4fc3f7); padding: 40px 50px; display: flex; justify-content: space-between; align-items: center; margin: 20px 0; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .logo { font-size: 48px; font-weight: bold; color: white; text-shadow: 2px 2px 4px rgba(0,0,0,0.2); }
+        .nav-controls { display: flex; flex-direction: column; gap: 20px; align-items: flex-end; }
+        .btn-row { display: flex; gap: 15px; flex-wrap: wrap; }
+        .nav-btn { padding: 12px 24px; border-radius: 25px; color: white; font-size: 15px; font-weight: 600; cursor: pointer; border: none; transition: all 0.3s; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+        .nav-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        .btn-filter { background: linear-gradient(135deg, #d4a574, #b8935f); color: #333; }
+        .btn-login { background: linear-gradient(135deg, #a5d6a7, #81c784); }
+        .btn-signin { background: linear-gradient(135deg, #66bb6a, #43a047); }
+        .btn-lang { background: linear-gradient(135deg, #81c784, #66bb6a); }
+        .btn-shelf { background: linear-gradient(135deg, #fff59d, #fff176); color: #333; }
+        .search-container { display: flex; gap: 15px; align-items: center; width: 100%; justify-content: flex-end; }
+        .search-bar { display: flex; align-items: center; background: white; padding: 10px 20px; border-radius: 30px; border: 2px solid #ddd; width: 350px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+        .search-bar input { border: none; outline: none; width: 100%; padding: 5px 10px; font-size: 14px; margin-left: 10px; }
+        .clear-search { cursor: pointer; font-size: 16px; color: #999; }
+
+        .content-area { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 30px; padding: 30px 40px; margin: 20px 0; }
+        .sidebar-box { background: linear-gradient(135deg, #9ccc65, #8bc34a); padding: 25px; border-radius: 15px; color: white; box-shadow: 0 4px 10px rgba(0,0,0,0.15); }
+        .sidebar-box h3 { font-size: 22px; margin-bottom: 15px; border-bottom: 2px solid rgba(255,255,255,0.3); padding-bottom: 10px; }
+        .sidebar-box ul, .sidebar-box ol { list-style: none; padding-left: 0; }
+        .sidebar-box li { padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.2); font-size: 14px; }
+        .sidebar-box li:last-child { border-bottom: none; }
+        .author-name { margin-top: 20px; font-size: 12px; opacity: 0.8; font-style: italic; }
+        
+        .middle-books { display: flex; justify-content: space-around; align-items: center; gap: 20px; }
+        .middle-book-card { width: 30%; height: 280px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.15); transition: transform 0.3s; overflow: hidden; position: relative; background: white; cursor: pointer; }
+        .middle-book-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .middle-book-card:hover { transform: scale(1.05); box-shadow: 0 8px 20px rgba(0,0,0,0.25); }
+
+        footer { background: linear-gradient(135deg, #f8bbd9, #f48fb1); padding: 25px 50px; display: flex; justify-content: space-between; align-items: center; margin-top: 30px; box-shadow: 0 -2px 8px rgba(0,0,0,0.1); }
+        .footer-text { font-size: 15px; color: #333; font-weight: 500; }
+        .setting-btn { background: linear-gradient(135deg, #4fc3f7, #29b6f6); color: white; padding: 12px 45px; border-radius: 30px; border: none; font-size: 16px; font-weight: 600; cursor: pointer; box-shadow: 0 3px 8px rgba(0,0,0,0.2); transition: all 0.3s; }
+        .setting-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 12px rgba(0,0,0,0.3); }
+
+        /* Category View */
+        .category-view { width: 100vw; height: 100vh; position: relative; background: linear-gradient(to bottom, #f0f4c3 0%, #dcedc8 100%); overflow: hidden; }
+        .tree-svg { position: absolute; bottom: 60px; left: 50%; transform: translateX(-50%); width: 780px; height: auto; z-index: 1; pointer-events: none; }
+        .ground-shadow { position: absolute; bottom: 70px; left: 50%; transform: translateX(-50%); width: 300px; height: 40px; background: radial-gradient(ellipse, rgba(0,0,0,0.15) 0%, transparent 70%); z-index: 1; }
+
+        .balloon-container { position: absolute; z-index: 10; cursor: pointer; transform: translateX(-50%); }
+        .balloon-container:hover { z-index: 20; }
+        .balloon { width: 90px; height: 90px; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 600; font-size: 12px; color: #333; box-shadow: 0 4px 10px rgba(0,0,0,0.15); position: relative; padding: 8px; line-height: 1.2; animation: float 3s ease-in-out infinite; border: 2px solid rgba(255,255,255,0.5); }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+        .balloon-container:hover .balloon { animation: none; transform: scale(1.08); }
+
+        .balloon-science { top: 80px; left: 50%; } .balloon-science .balloon { background: radial-gradient(circle at 30% 30%, #fff59d, #fdd835); }
+        .balloon-business { top: 140px; left: calc(50% - 90px); } .balloon-business .balloon { background: radial-gradient(circle at 30% 30%, #ffcc80, #ff9800); }
+        .balloon-horror { top: 140px; left: calc(50% + 90px); } .balloon-horror .balloon { background: radial-gradient(circle at 30% 30%, #7986cb, #5c6bc0); color: white; }
+        .balloon-educational { top: 200px; left: calc(50% - 150px); } .balloon-educational .balloon { background: radial-gradient(circle at 30% 30%, #bcaaa4, #8d6e63); color: white; }
+        .balloon-biography { top: 200px; left: 50%; } .balloon-biography .balloon { background: radial-gradient(circle at 30% 30%, #ffe0b2, #ffcc80); }
+        .balloon-scifi { top: 200px; left: calc(50% + 150px); } .balloon-scifi .balloon { background: radial-gradient(circle at 30% 30%, #80deea, #4dd0e1); }
+        .balloon-politics { top: 260px; left: calc(50% - 90px); } .balloon-politics .balloon { background: radial-gradient(circle at 30% 30%, #ffcc80, #fb8c00); }
+        .balloon-mystery { top: 260px; left: calc(50% + 90px); } .balloon-mystery .balloon { background: radial-gradient(circle at 30% 30%, #5c6bc0, #3949ab); color: white; }
+        .balloon-others { top: 320px; left: calc(50% - 150px); } .balloon-others .balloon { background: radial-gradient(circle at 30% 30%, #ef9a9a, #e53935); color: white; }
+        .balloon-adventure { top: 320px; left: calc(50% + 150px); } .balloon-adventure .balloon { background: radial-gradient(circle at 30% 30%, #b3e5fc, #4fc3f7); }
+
+        .category-title { position: absolute; bottom: 50px; left: 50%; transform: translateX(-50%); font-size: 28px; color: #333; z-index: 15; font-weight: 500; background: rgba(255,255,255,0.85); padding: 10px 30px; border-radius: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .back-home-btn { position: absolute; top: 20px; left: 20px; background: white; padding: 12px 24px; border-radius: 25px; box-shadow: 0 2px 8px rgba(0,0,0,0.2); z-index: 30; font-weight: 600; color: #333; cursor: pointer; transition: all 0.2s; border: none; font-size: 14px; }
+        .back-home-btn:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+
+        /* Bookshelf View */
+        .shelf-container { max-width: 1200px; margin: 0 auto; padding: 100px 40px; }
+        .shelf-title { font-size: 36px; color: #2d5016; margin-bottom: 40px; text-align: center; }
+        .shelf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 30px; }
+        .shelf-book-card { background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.1); transition: transform 0.3s; cursor: pointer; }
+        .shelf-book-card:hover { transform: translateY(-5px); box-shadow: 0 8px 20px rgba(0,0,0,0.2); }
+        .shelf-book-card img { width: 100%; height: 250px; object-fit: cover; }
+        .shelf-book-info { padding: 15px; text-align: center; }
+        .shelf-book-info h4 { font-size: 16px; color: #333; }
+        .empty-shelf-msg { text-align: center; color: #888; font-size: 18px; margin-top: 50px; }
+
+        /* Book Detail View */
+        .book-detail-container { display: flex; gap: 60px; max-width: 1200px; margin: 0 auto; align-items: center; padding: 100px 50px 50px; }
+        .book-detail-image { flex: 0 0 350px; }
+        .book-detail-image img { width: 100%; height: auto; border-radius: 12px; box-shadow: 0 8px 25px rgba(0,0,0,0.2); }
+        .book-detail-info { flex: 1; }
+        .book-detail-info h1 { font-size: 42px; color: #2d5016; margin-bottom: 30px; line-height: 1.2; }
+        .book-detail-info p { font-size: 18px; color: #555; line-height: 1.8; margin-bottom: 40px; }
+        .btn-add-shelf { background: linear-gradient(135deg, #66bb6a, #43a047); color: white; padding: 15px 30px; border: none; border-radius: 30px; font-size: 16px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.2); transition: all 0.3s; }
+        .btn-add-shelf:hover { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(0,0,0,0.3); }
+        .btn-add-shelf.added { background: linear-gradient(135deg, #bdbdbd, #9e9e9e); cursor: default; transform: none; }
+
+        /* Category Detail View */
+        .category-detail-view { padding-top: 80px; }
+        .category-detail-container { max-width: 1100px; margin: 0 auto; padding: 20px 40px 60px; }
+        .category-detail-title { font-size: 34px; color: #2d5016; margin-bottom: 40px; font-weight: 700; }
+        .category-books-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 35px; }
+        .category-book-card { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1); transition: transform 0.3s; cursor: pointer; }
+        .category-book-card:hover { transform: translateY(-8px); box-shadow: 0 10px 25px rgba(0,0,0,0.15); }
+        .category-book-card img { width: 100%; height: 260px; object-fit: cover; display: block; background-color: #e8f5e9; }
+
+        /* Language View */
+        .language-view { display: none; padding-top: 80px; }
+        .language-view.active { display: block; }
+        .lang-container { max-width: 800px; margin: 0 auto; padding: 40px; }
+        .lang-title { font-size: 32px; color: #2d5016; margin-bottom: 30px; text-align: center; }
+        .lang-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 20px; }
+        .lang-card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); text-align: center; cursor: pointer; transition: all 0.3s; font-weight: 600; color: #333; border: 2px solid transparent; }
+        .lang-card:hover { transform: translateY(-4px); box-shadow: 0 8px 20px rgba(0,0,0,0.15); border-color: #66bb6a; }
+        .lang-card.selected { background: linear-gradient(135deg, #a5d6a7, #81c784); color: white; border-color: #43a047; }
+
+        @media (max-width: 1024px) {
+            .content-area { grid-template-columns: 1fr; }
+            .middle-books { flex-direction: column; }
+            .middle-book-card { width: 100%; height: 200px; }
+            .tree-svg { width: 100%; max-width: 550px; height: 500px; bottom: 40px; }
+            .balloon { width: 72px; height: 72px; font-size: 10px; }
+            .balloon-science { top: 120px; } .balloon-business { top: 170px; left: calc(50% - 70px); }
+            .balloon-horror { top: 170px; left: calc(50% + 70px); } .balloon-educational { top: 220px; left: calc(50% - 120px); }
+            .balloon-biography { top: 220px; } .balloon-scifi { top: 220px; left: calc(50% + 120px); }
+            .balloon-politics { top: 270px; left: calc(50% - 70px); } .balloon-mystery { top: 270px; left: calc(50% + 70px); }
+            .balloon-others { top: 320px; left: calc(50% - 120px); } .balloon-adventure { top: 320px; left: calc(50% + 120px); }
+            .book-detail-view { padding-top: 40px; }
+            .book-detail-container { flex-direction: column; gap: 30px; padding: 40px 20px; }
+            .book-detail-image { flex: 0 0 250px; width: 100%; max-width: 300px; }
+            .book-detail-info h1 { font-size: 28px; }
+            .category-books-grid { grid-template-columns: repeat(2, 1fr); gap: 25px; }
+            .lang-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 600px) {
+            .category-books-grid { grid-template-columns: 1fr; }
+            .lang-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Home View -->
+    <section id="home-view" class="view-section home-view active">
+        <div class="recommendation-section">
+            <h2 class="recommendation-title"><span data-i18n="recommendation">Recommendation</span></h2>
+            <div class="book-grid">
+                <div class="book-card" onclick="showBookDetail('paradox')"><img src="Paradox.jpeg" alt="Paradox"></div>
+                <div class="book-card" onclick="showBookDetail('embers')"><img src="Embers of the republic.jpeg" alt="Embers"></div>
+                <div class="book-card" onclick="showBookDetail('bound')"><img src="Bound in inked flame.jpeg" alt="Bound"></div>
+                <div class="book-card" onclick="showBookDetail('harry')"><img src="Harry Potter.jpeg" alt="Harry Potter"></div>
+                <div class="book-card" onclick="showBookDetail('million')"><img src="A milion to one.jpeg" alt="Million"></div>
+            </div>
+        </div>
+        
+        <div class="nav-section">
+            <div class="logo">JoinRead</div>
+            <div class="nav-controls">
+                <div class="btn-row">
+                    <button class="nav-btn btn-filter" onclick="switchView('category-view')" data-i18n="cat_filter">Category Filter</button>
+                    <button class="nav-btn btn-login" data-i18n="login">Log in</button>
+                    <button class="nav-btn btn-signin" data-i18n="signin">Sign in</button>
+                    <button class="nav-btn btn-lang" onclick="openLanguageView()" data-i18n="language">Language</button>
+                </div>
+                <div class="search-container">
+                    <button class="nav-btn btn-shelf" onclick="switchView('bookshelf-view'); renderBookshelf();" data-i18n="bookshelf">My Bookshelf</button>
+                    <div class="search-bar"><span></span><input type="text" id="search-input" placeholder="Search books..."><span class="clear-search">✕</span></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="content-area">
+            <div class="sidebar-box">
+                <h3 data-i18n="comments">Comments</h3>
+                <ul><li>1. Great book recommendation!</li><li>2. Very helpful platform.</li><li>3. Love the interface design.</li><li>4. Easy to find books.</li><li>5. Highly recommended!</li></ul>
+                <div class="author-name">CHENFEI ZHOU</div>
+            </div>
+            <div class="middle-books">
+                <!-- 修改：添加 onclick 事件 -->
+                <div class="middle-book-card" onclick="showBookDetail('rebirth')"><img src="The rebirth of you.jpeg" alt="Rebirth"></div>
+                <div class="middle-book-card" onclick="showBookDetail('build')"><img src="Build the life you want.jpeg" alt="Build"></div>
+                <div class="middle-book-card" onclick="showBookDetail('knowing')"><img src="Knowing what we know.jpeg" alt="Knowing"></div>
+            </div>
+            <div class="sidebar-box" style="background: linear-gradient(135deg, #aed581, #9ccc65);">
+                <h3 data-i18n="popular">The Most Popular 10 Books</h3>
+                <ol><li>1. The Great Gatsby</li><li>2. To Kill a Mockingbird</li><li>3. 1984</li><li>4. Pride and Prejudice</li><li>5. The Catcher in the Rye</li><li>6. Lord of the Flies</li><li>7. Animal Farm</li><li>8. Brave New World</li><li>9. Fahrenheit 451</li><li>10. The Hobbit</li></ol>
+            </div>
+        </div>
+        
+        <footer>
+            <div class="footer-text" data-i18n="footer">JoinRead, a trustworthy tool that help you to solve problems in choosing books</div>
+            <button class="setting-btn" data-i18n="setting">Setting</button>
+        </footer>
+    </section>
+
+    <!-- Bookshelf View -->
+    <section id="bookshelf-view" class="view-section bookshelf-view">
+        <button class="back-home-btn" onclick="switchView('home-view')" data-i18n="back_home">← Back to Home</button>
+        <div class="shelf-container">
+            <h2 class="shelf-title" data-i18n="shelf_title">My Bookshelf</h2>
+            <div id="shelf-grid" class="shelf-grid"></div>
+            <div id="empty-shelf" class="empty-shelf-msg" style="display: none;" data-i18n="shelf_empty">Your bookshelf is empty. Go explore and add some books! 📚</div>
+        </div>
+    </section>
+
+    <!-- Book Detail View -->
+    <section id="book-detail-view" class="view-section book-detail-view">
+        <button class="back-home-btn" onclick="switchView('home-view')" data-i18n="back_detail_home">← Back to Home</button>
+        <div class="book-detail-container">
+            <div class="book-detail-image">
+                <img id="detail-book-img" src="" alt="Book Cover">
+            </div>
+            <div class="book-detail-info">
+                <h1 id="detail-book-title"></h1>
+                <p id="detail-book-desc"></p>
+                <button id="add-btn" class="btn-add-shelf" onclick="addToBookshelf()" data-i18n="add_shelf">Add to My Bookshelf</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Category Detail View -->
+    <section id="category-detail-view" class="view-section category-detail-view">
+        <button class="back-home-btn" onclick="switchView('category-view')" data-i18n="back_cats">← Back to Categories</button>
+        <div class="category-detail-container">
+            <h2 class="category-detail-title" id="cat-detail-title">Category Name</h2>
+            <div class="category-books-grid" id="cat-books-grid"></div>
+        </div>
+    </section>
+
+    <!-- Language View -->
+    <section id="language-view" class="view-section language-view">
+        <button class="back-home-btn" onclick="switchView('home-view')">← Cancel</button>
+        <div class="lang-container">
+            <h2 class="lang-title" data-i18n="select_lang">Select Language</h2>
+            <div id="lang-grid" class="lang-grid"></div>
+        </div>
+    </section>
+
+    <!-- Category Tree View -->
+    <section id="category-view" class="view-section category-view">
+        <button class="back-home-btn" onclick="switchView('home-view')" data-i18n="back_home">← Home</button>
+        <div class="ground-shadow"></div>
+        <img src="tree.png" class="tree-svg" alt="Tree">
+        
+        <div class="balloon-container balloon-science" onclick="openCategoryDetail('Science')"><div class="balloon">Science</div></div>
+        <div class="balloon-container balloon-business" onclick="openCategoryDetail('Business')"><div class="balloon">Business</div></div>
+        <div class="balloon-container balloon-horror" onclick="openCategoryDetail('Horror')"><div class="balloon">Horror</div></div>
+        <div class="balloon-container balloon-educational" onclick="openCategoryDetail('Educational')"><div class="balloon">Educational</div></div>
+        <div class="balloon-container balloon-biography" onclick="openCategoryDetail('Biography')"><div class="balloon">Biography</div></div>
+        <div class="balloon-container balloon-scifi" onclick="openCategoryDetail('Science Fiction')"><div class="balloon">Science<br>Fiction</div></div>
+        <div class="balloon-container balloon-others" onclick="openCategoryDetail('Others')"><div class="balloon">Others</div></div>
+        <div class="balloon-container balloon-politics" onclick="openCategoryDetail('Politics')"><div class="balloon">Politics</div></div>
+        <div class="balloon-container balloon-mystery" onclick="openCategoryDetail('Mystery')"><div class="balloon">Mystery</div></div>
+        <div class="balloon-container balloon-adventure" onclick="openCategoryDetail('Adventure')"><div class="balloon">Adventure</div></div>
+
+        <div class="category-title" data-i18n="cat_filter">Category Filter</div>
+    </section>
+
+    <script>
+        // Languages sorted A-Z
+        const languages = [
+            { code: 'ar', name: 'العربية (Arabic)', dir: 'rtl' },
+            { code: 'zh', name: '中文 (Chinese)', dir: 'ltr' },
+            { code: 'en', name: 'English', dir: 'ltr' },
+            { code: 'fr', name: 'Français (French)', dir: 'ltr' },
+            { code: 'de', name: 'Deutsch (German)', dir: 'ltr' },
+            { code: 'ja', name: '日本語 (Japanese)', dir: 'ltr' },
+            { code: 'ru', name: 'Русский (Russian)', dir: 'ltr' },
+            { code: 'es', name: 'Español (Spanish)', dir: 'ltr' }
+        ];
+
+        // Translation Dictionary
+        const translations = {
+            en: { recommendation: "Recommendation", login: "Log in", signin: "Sign in", language: "Language", bookshelf: "My Bookshelf", search: "Search books...", comments: "Comments", popular: "The Most Popular 10 Books", footer: "JoinRead, a trustworthy tool that help you to solve problems in choosing books", setting: "Setting", cat_filter: "Category Filter", back_home: "← Home", back_detail_home: "← Back to Home", add_shelf: "Add to My Bookshelf", shelf_title: "My Bookshelf", shelf_empty: "Your bookshelf is empty. Go explore and add some books! 📚", back_cats: "← Back to Categories", select_lang: "Select Language", saved: "Saved in Bookshelf ✓" },
+            es: { recommendation: "Recomendación", login: "Iniciar sesión", signin: "Registrarse", language: "Idioma", bookshelf: "Mi Estantería", search: "Buscar libros...", comments: "Comentarios", popular: "Los 10 libros más populares", footer: "JoinRead, una herramienta confiable para ayudarte a elegir libros", setting: "Ajustes", cat_filter: "Filtro de categorías", back_home: "← Inicio", back_detail_home: "← Volver al inicio", add_shelf: "Añadir a mi estantería", shelf_title: "Mi Estantería", shelf_empty: "Tu estantería está vacía. ¡Explora y añade libros! 📚", back_cats: "← Volver a categorías", select_lang: "Seleccionar idioma", saved: "Guardado ✓" },
+            fr: { recommendation: "Recommandation", login: "Connexion", signin: "Inscription", language: "Langue", bookshelf: "Ma Bibliothèque", search: "Rechercher des livres...", comments: "Commentaires", popular: "Les 10 livres les plus populaires", footer: "JoinRead, un outil fiable pour vous aider à choisir des livres", setting: "Paramètres", cat_filter: "Filtre de catégories", back_home: "← Accueil", back_detail_home: "← Retour à l'accueil", add_shelf: "Ajouter à ma bibliothèque", shelf_title: "Ma Bibliothèque", shelf_empty: "Votre bibliothèque est vide. Explorez et ajoutez des livres ! 📚", back_cats: "← Retour aux catégories", select_lang: "Choisir la langue", saved: "Sauvegardé ✓" },
+            de: { recommendation: "Empfehlung", login: "Anmelden", signin: "Registrieren", language: "Sprache", bookshelf: "Mein Bücherregal", search: "Bücher suchen...", comments: "Kommentare", popular: "Die 10 beliebtesten Bücher", footer: "JoinRead, ein vertrauenswürdiges Tool zur Buchauswahl", setting: "Einstellungen", cat_filter: "Kategoriefilter", back_home: "← Startseite", back_detail_home: "← Zurück zur Startseite", add_shelf: "Zum Bücherregal hinzufügen", shelf_title: "Mein Bücherregal", shelf_empty: "Dein Bücherregal ist leer. Entdecke und füge Bücher hinzu! 📚", back_cats: "← Zurück zu Kategorien", select_lang: "Sprache auswählen", saved: "Gespeichert ✓" },
+            zh: { recommendation: "推荐书籍", login: "登录", signin: "注册", language: "语言", bookshelf: "我的书架", search: "搜索书籍...", comments: "读者评论", popular: "十大热门书籍", footer: "JoinRead，帮您轻松选书的可靠工具", setting: "设置", cat_filter: "分类筛选", back_home: "← 首页", back_detail_home: "← 返回首页", add_shelf: "加入书架", shelf_title: "我的书架", shelf_empty: "书架空空如也。去探索并添加你喜欢的书吧！📚", back_cats: "← 返回分类", select_lang: "选择语言", saved: "已保存 ✓" },
+            ja: { recommendation: "おすすめ", login: "ログイン", signin: "新規登録", language: "言語", bookshelf: "マイブックシェルフ", search: "本を検索...", comments: "コメント", popular: "人気書籍トップ10", footer: "JoinRead、本選びを助ける信頼できるツール", setting: "設定", cat_filter: "カテゴリフィルター", back_home: "← ホーム", back_detail_home: "← ホームに戻る", add_shelf: "ブックシェルフに追加", shelf_title: "マイブックシェルフ", shelf_empty: "ブックシェルフは空です。探索して本を追加してください！📚", back_cats: "← カテゴリに戻る", select_lang: "言語を選択", saved: "保存済み ✓" },
+            ru: { recommendation: "Рекомендации", login: "Войти", signin: "Регистрация", language: "Язык", bookshelf: "Моя полка", search: "Поиск книг...", comments: "Комментарии", popular: "Топ-10 популярных книг", footer: "JoinRead, надежный инструмент для выбора книг", setting: "Настройки", cat_filter: "Фильтр категорий", back_home: "← Главная", back_detail_home: "← На главную", add_shelf: "Добавить на полку", shelf_title: "Моя полка", shelf_empty: "Ваша полка пуста. Исследуйте и добавляйте книги! 📚", back_cats: "← К категориям", select_lang: "Выберите язык", saved: "Сохранено ✓" },
+            ar: { recommendation: "التوصيات", login: "تسجيل الدخول", signin: "إنشاء حساب", language: "اللغة", bookshelf: "مكتبتي", search: "بحث عن كتب...", comments: "التعليقات", popular: "أفضل 10 كتب", footer: "JoinRead، أداة موثوقة لمساعدتك في اختيار الكتب", setting: "الإعدادات", cat_filter: "تصفية الفئات", back_home: "← الرئيسية", back_detail_home: "← العودة للرئيسية", add_shelf: "أضف إلى مكتبتي", shelf_title: "مكتبتي", shelf_empty: "مكتبتك فارغة. استكشف وأضف كتبًا! 📚", back_cats: "← العودة للفئات", select_lang: "اختر اللغة", saved: "تم الحفظ ✓" }
+        };
+
+        // 修改：添加中间三本书的数据
+        const booksData = {
+            paradox: { title: "Paradox", desc: "A gripping tale of time travel and impossible choices.", img: "Paradox.jpeg" },
+            embers: { title: "Embers of the Republic", desc: "In a world where ancient empires clash with modern warfare.", img: "Embers of the republic.jpeg" },
+            bound: { title: "Bound in Inked Flame", desc: "When magic is written in blood and fire.", img: "Bound in inked flame.jpeg" },
+            harry: { title: "Harry Potter and the Cursed Child", desc: "Based on an original new story by J.K. Rowling.", img: "Harry Potter.jpeg" },
+            million: { title: "A Million to One", desc: "The second book in the Fasano Trilogy.", img: "A milion to one.jpeg" },
+            // 新增中间三本书
+            rebirth: { title: "The Rebirth of You", desc: "A transformative journey of self-discovery and personal growth. Learn how to reinvent yourself and create the life you truly desire.", img: "The rebirth of you.jpeg" },
+            build: { title: "Build the Life You Want", desc: "Practical strategies for designing your dream life. From career to relationships, discover the tools to build lasting happiness and success.", img: "Build the life you want.jpeg" },
+            knowing: { title: "Knowing What We Know", desc: "An exploration of human knowledge and understanding. Dive deep into epistemology and discover how we learn, remember, and apply what we know.", img: "Knowing what we know.jpeg" }
+        };
+
+        const categoriesData = {
+            'Science': [
+                { id: 'science1', title: "Science Discovery", desc: "Explore the wonders of scientific discovery and innovation.", img: "Science discovery.jpeg" },
+                { id: 'science2', title: "Digital Science", desc: "Understanding the digital revolution and its impact.", img: "Digital science.jpeg" },
+                { id: 'science3', title: "A Short History of Biology", desc: "Journey through the evolution of biological sciences.", img: "A short history of biology.jpeg" },
+                { id: 'science4', title: "Women in The History of Science", desc: "Celebrating women who shaped scientific history.", img: "Women in the history of science.jpeg" },
+                { id: 'science5', title: "Labs of Your Own", desc: "A guide to setting up your personal science laboratory.", img: "Labs of your own.jpeg" },
+                { id: 'science6', title: "The Science of The Earth", desc: "Understanding our planet through scientific exploration.", img: "The science of the earth.jpeg" }
+            ],
+            'Business': [
+                { id: 'business1', title: "Successful Business", desc: "Strategies for building a thriving business empire.", img: "Successful business.jpeg" },
+                { id: 'business2', title: "The Business of Sales", desc: "Master the art of selling and closing deals.", img: "The business of sales.jpeg" },
+                { id: 'business3', title: "Marketing", desc: "Modern marketing techniques for the digital age.", img: "Marketing.jpeg" },
+                { id: 'business4', title: "Business Fundamentals", desc: "Essential principles every entrepreneur should know.", img: "Business fundamentals.jpeg" },
+                { id: 'business5', title: "Business of Brand", desc: "Building a powerful brand identity.", img: "Business of brand.jpeg" },
+                { id: 'business6', title: "Business Adventures", desc: "Tales of risk, innovation, and success.", img: "Business advantures.jpeg" }
+            ],
+            'Horror': [
+                { id: 'horror1', title: "The Moonlight", desc: "Terrors that lurk in the moonlit night.", img: "The moonlight.jpeg" },
+                { id: 'horror2', title: "The Soul Keeper", desc: "A dark tale of supernatural possession.", img: "The soul keeper.jpeg" },
+                { id: 'horror3', title: "Body in the Wood", desc: "A mysterious discovery in the forest.", img: "Body in the wood.jpeg" },
+                { id: 'horror4', title: "The Night", desc: "When darkness falls, fear awakens.", img: "The night.jpeg" },
+                { id: 'horror5', title: "Wrong Room", desc: "Some doors should never be opened.", img: "Wrong room.jpeg" },
+                { id: 'horror6', title: "Bird Box", desc: "Don't look, or you'll lose everything.", img: "Bird box.jpeg" }
+            ],
+            'Educational': [
+                { id: 'edu1', title: "Cambridge Primary English", desc: "Comprehensive English learning for young students.", img: "Cambridge primary English.jpeg" },
+                { id: 'edu2', title: "A Text Book of Physical Education", desc: "Complete guide to physical fitness and sports.", img: "A text book of physical education.jpeg" },
+                { id: 'edu3', title: "The History of Existence", desc: "Understanding human civilization through time.", img: "The history of existence.jpeg" },
+                { id: 'edu4', title: "The New Book of Science", desc: "Modern science education for curious minds.", img: "The new book of science.jpeg" },
+                { id: 'edu5', title: "English for Success", desc: "Master English for academic and professional success.", img: "English for success.jpeg" },
+                { id: 'edu6', title: "BARACK OBAMA", desc: "Educational insights from the 44th President.", img: "BARACKOBAMA.jpeg" }
+            ],
+            'Biography': [
+                { id: 'bio1', title: "BARACK OBAMA", desc: "The inspiring life story of President Obama.", img: "BARACKOBAMA.jpeg" },
+                { id: 'bio2', title: "Steve Jobs by Walter Isaacson", desc: "The definitive biography of Apple's visionary founder.", img: "Steve vobs by Walter lsaacson.jpeg" },
+                { id: 'bio3', title: "Messi", desc: "The extraordinary journey of football's greatest player.", img: "Messi.jpeg" },
+                { id: 'bio4', title: "The Story of Princess Diana", desc: "The life and legacy of the People's Princess.", img: "THE STORY OFPRINCESSDIANA.jpeg" },
+                { id: 'bio5', title: "Agatha Christie", desc: "The life of the Queen of Crime.", img: "AGATHACHRISTIE.jpeg" },
+                { id: 'bio6', title: "A Biography of Mandela", desc: "Nelson Mandela's fight for freedom and equality.", img: "A biography of MANDELA.jpeg" }
+            ],
+            'Science Fiction': [
+                { id: 'scifi1', title: "Revenant Gun", desc: "Epic space opera of war and rebellion.", img: "Revenant gun.jpeg" },
+                { id: 'scifi2', title: "Red Moon", desc: "Political intrigue on a lunar colony.", img: "Red moon.jpeg" },
+                { id: 'scifi3', title: "The Forever War", desc: "Soldiers fight across time and space.", img: "The forever war.jpeg" },
+                { id: 'scifi4', title: "Dune", desc: "A desert planet holds the key to the universe.", img: "Dung.jpeg" },
+                { id: 'scifi5', title: "Paul Rix", desc: "Adventures in the far reaches of space.", img: "Paul rix.jpeg" },
+                { id: 'scifi6', title: "Space Journey", desc: "Exploring the final frontier.", img: "Space Journey.jpeg" }
+            ],
+            'Others': [
+                { id: 'other1', title: "Other Book 1", desc: "Description for other book 1.", img: "" },
+                { id: 'other2', title: "Other Book 2", desc: "Description for other book 2.", img: "" },
+                { id: 'other3', title: "Other Book 3", desc: "Description for other book 3.", img: "" },
+                { id: 'other4', title: "Other Book 4", desc: "Description for other book 4.", img: "" },
+                { id: 'other5', title: "Other Book 5", desc: "Description for other book 5.", img: "" },
+                { id: 'other6', title: "Other Book 6", desc: "Description for other book 6.", img: "" }
+            ],
+            'Politics': [
+                { id: 'pol1', title: "The Price of Politics", desc: "Understanding the cost of political decisions.", img: "The price of politics.jpeg" },
+                { id: 'pol2', title: "Essentials of Political Ideas", desc: "Core concepts that shape political thought.", img: "Essentials of political ideas.jpeg" },
+                { id: 'pol3', title: "Comparative Governments and Politics", desc: "Analyzing different political systems worldwide.", img: "Comparatives,governments and politics.jpeg" },
+                { id: 'pol4', title: "Politics on the Edge", desc: "Pushing boundaries in political discourse.", img: "Politics on the edge.jpeg" },
+                { id: 'pol5', title: "Politics", desc: "An introduction to political science.", img: "Politics.jpeg" },
+                { id: 'pol6', title: "The Globalization of World Politics", desc: "How globalization shapes international relations.", img: "The globalization of world politics.jpeg" }
+            ],
+            'Mystery': [
+                { id: 'mys1', title: "The Forest of Damned Souls", desc: "A haunted forest holds dark secrets.", img: "The forest of damned souls.jpeg" },
+                { id: 'mys2', title: "The Club", desc: "A secret society with deadly intentions.", img: "The club.jpeg" },
+                { id: 'mys3', title: "Murder in the Library", desc: "A detective story set in a grand library.", img: "Burder in the library.jpeg" },
+                { id: 'mys4', title: "Mystery & Detective Stories for Kids", desc: "Fun mysteries for young readers.", img: "Mystery & DetectiveStories for Kids.jpeg" },
+                { id: 'mys5', title: "Deadly Secrets in the Town", desc: "Small town, big secrets, deadly consequences.", img: "DEADLY  SECHETS IN THE TOWN.jpeg" },
+                { id: 'mys6', title: "Jane and the Final Mystery", desc: "Jane Austen solves her last case.", img: "Jane and the final mystery.jpeg" }
+            ],
+            'Adventure': [
+                { id: 'adv1', title: "Wild Survival", desc: "Surviving in the world's harshest environments.", img: "Wild survival.jpeg" },
+                { id: 'adv2', title: "Star Runner", desc: "A thrilling chase across the galaxy.", img: "Star runner.jpeg" },
+                { id: 'adv3', title: "Addicted to Adventure", desc: "True stories of extreme adventures.", img: "Addictied to advanture.jpeg" },
+                { id: 'adv4', title: "Treasure Island", desc: "Classic tale of pirates and buried treasure.", img: "Treasure Island.jpeg" },
+                { id: 'adv5', title: "Danger on the Reef", desc: "Underwater dangers and discoveries.", img: "Danger on the reef.jpeg" },
+                { id: 'adv6', title: "Mountain Man", desc: "Survival and adventure in the high peaks.", img: "Mountain man.jpeg" }
+            ]
+        };
+
+        let currentBookId = null;
+        let currentBookData = null;
+
+        function switchView(viewId) {
+            document.querySelectorAll('.view-section').forEach(section => section.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+            window.scrollTo(0, 0);
+        }
+
+        function showBookDetail(bookId) {
+            let book = booksData[bookId];
+            if (!book) {
+                for (let category in categoriesData) {
+                    const found = categoriesData[category].find(b => b.id === bookId);
+                    if (found) { book = found; break; }
+                }
+            }
+            if (book) {
+                currentBookId = bookId;
+                currentBookData = book;
+                document.getElementById('detail-book-img').src = book.img || 'https://via.placeholder.com/300x400/e8f5e9/556b2f?text=No+Image';
+                document.getElementById('detail-book-title').textContent = book.title;
+                document.getElementById('detail-book-desc').textContent = book.desc;
+                
+                const btn = document.getElementById('add-btn');
+                btn.textContent = translations[currentLang || 'en'].add_shelf;
+                btn.classList.remove('added');
+                
+                let shelf = JSON.parse(localStorage.getItem('myBookshelf')) || [];
+                if (shelf.includes(bookId)) {
+                    btn.textContent = translations[currentLang || 'en'].saved;
+                    btn.classList.add('added');
+                }
+                switchView('book-detail-view');
+            }
+        }
+
+        function addToBookshelf() {
+            if (!currentBookId || !currentBookData) return;
+            let shelf = JSON.parse(localStorage.getItem('myBookshelf')) || [];
+            if (!shelf.includes(currentBookId)) {
+                shelf.push(currentBookId);
+                localStorage.setItem('myBookshelf', JSON.stringify(shelf));
+                const btn = document.getElementById('add-btn');
+                btn.textContent = translations[currentLang || 'en'].saved;
+                btn.classList.add('added');
+            }
+        }
+
+        function renderBookshelf() {
+            const grid = document.getElementById('shelf-grid');
+            const emptyMsg = document.getElementById('empty-shelf');
+            grid.innerHTML = '';
+            let shelf = JSON.parse(localStorage.getItem('myBookshelf')) || [];
+            if (shelf.length === 0) {
+                emptyMsg.style.display = 'block';
+                grid.style.display = 'none';
+            } else {
+                emptyMsg.style.display = 'none';
+                grid.style.display = 'grid';
+                shelf.forEach(bookId => {
+                    let book = booksData[bookId];
+                    if (!book) {
+                        for (let category in categoriesData) {
+                            const found = categoriesData[category].find(b => b.id === bookId);
+                            if (found) { book = found; break; }
+                        }
+                    }
+                    if (book) {
+                        const card = document.createElement('div');
+                        card.className = 'shelf-book-card';
+                        card.onclick = () => showBookDetail(bookId);
+                        card.innerHTML = `<img src="${book.img || 'https://via.placeholder.com/300x400/e8f5e9/556b2f?text=No+Image'}" alt="${book.title}"><div class="shelf-book-info"><h4>${book.title}</h4></div>`;
+                        grid.appendChild(card);
+                    }
+                });
+            }
+        }
+
+        function openCategoryDetail(categoryName) {
+            document.getElementById('cat-detail-title').textContent = categoryName;
+            const books = categoriesData[categoryName] || [];
+            const grid = document.getElementById('cat-books-grid');
+            grid.innerHTML = '';
+            books.forEach(book => {
+                const card = document.createElement('div');
+                card.className = 'category-book-card';
+                card.onclick = () => showBookDetail(book.id);
+                const imgSrc = book.img || 'https://via.placeholder.com/300x400/e8f5e9/556b2f?text=Insert+Image';
+                card.innerHTML = `<img src="${imgSrc}" alt="${book.title}">`;
+                grid.appendChild(card);
+            });
+            switchView('category-detail-view');
+        }
+
+        // Language System
+        let currentLang = localStorage.getItem('siteLang') || 'en';
+
+        function openLanguageView() {
+            const grid = document.getElementById('lang-grid');
+            grid.innerHTML = '';
+            languages.forEach(lang => {
+                const card = document.createElement('div');
+                card.className = `lang-card ${currentLang === lang.code ? 'selected' : ''}`;
+                card.textContent = lang.name;
+                card.onclick = () => setLanguage(lang.code);
+                grid.appendChild(card);
+            });
+            switchView('language-view');
+        }
+
+        function setLanguage(langCode) {
+            currentLang = langCode;
+            localStorage.setItem('siteLang', langCode);
+            
+            const langData = languages.find(l => l.code === langCode);
+            document.documentElement.lang = langCode;
+            document.body.dir = langData.dir;
+
+            const t = translations[langCode] || translations.en;
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (t[key]) el.textContent = t[key];
+            });
+            document.getElementById('search-input').placeholder = t.search;
+
+            const btn = document.getElementById('add-btn');
+            if (btn.classList.contains('added')) {
+                btn.textContent = t.saved;
+            } else {
+                btn.textContent = t.add_shelf;
+            }
+
+            switchView('home-view');
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            if (currentLang && currentLang !== 'en') {
+                setLanguage(currentLang);
+            }
+        });
+
+        document.querySelector('.clear-search').addEventListener('click', function() {
+            document.querySelector('#search-input').value = '';
+        });
+    </script>
+</body>
+</html>
